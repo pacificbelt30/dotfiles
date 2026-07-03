@@ -57,10 +57,12 @@ zsh install.sh
 ```
 
 `install.sh` は以下を行う。
-1. vim-plugの導入
+1. プラグインマネージャの準備（lazy.nvim は nvim 初回起動時に自動導入されるため事前準備は不要）
 2. 各設定ファイルを `$HOME` 以下にシンボリックリンクとして配置
 3. `lang/python/install_uv.sh` で uv（Pythonのインストール・バージョン管理）を導入
 4. `lang/node/install_nvm.sh` で nvm（Node.jsのインストール・バージョン管理）を導入
+5. Claude Code / Codex CLI を導入
+6. 希望した場合は Docker Engine と codex-dock を導入
 
 言語ランタイムだけ個別に導入・更新したい場合はそれぞれのスクリプトを直接実行する。
 ```bash
@@ -154,7 +156,10 @@ codex-dock run --agent claude --approval-mode full-auto
 
 ## neovim
 
-設定は Lua で記述している（`nvim/init.lua` + `nvim/lua/` 以下）。プラグイン管理は vim-plug。
+設定は Lua で記述している（`nvim/init.lua` + `nvim/lua/` 以下）。プラグイン管理は lazy.nvim。
+現在のプラグイン構成は Neovim 0.11 以上を前提にしている。Ubuntu 24.04 の apt 版
+Neovim 0.9.5 では `blink.cmp` / `nvim-lspconfig` / `telescope.nvim` などが起動時に
+バージョンエラーになるため、公式 tarball / AppImage / PPA などで新しい Neovim を入れる。
 
 設定ファイルの静的チェック（構文チェック + luacheck）:
 
@@ -178,7 +183,7 @@ nvim 本体やプラグインのインストールは不要。`luac`（lua5.x）
 - [Ghidra](https://ghidra-sre.org/) / [pwndbg](https://github.com/pwndbg/pwndbg) (`tools/rev/`)
 - Docker (`sand` コマンドおよび codex-dock で必要。`tools/sandbox/install_docker.sh`)
 - [codex-dock](https://github.com/pacificbelt30/sandbox-codex) AIエージェントの隔離実行 (`tools/sandbox/install_codex_dock.sh`)
-- vim / neovim エディタ
+- vim / neovim 0.11+ エディタ
 - i3-wm (i3-gaps) ウィンドウマネージャ
 - i3-blocks ステータスバー
 - rofi アプリケーションランチャ
