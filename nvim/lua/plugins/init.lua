@@ -60,7 +60,7 @@ require('lazy').setup({
   { 'kdheepak/cmp-latex-symbols', dependencies = { 'saghen/blink.compat' } },
 
   -- スニペット (LuaSnip)
-  'L3MON4D3/LuaSnip',
+  { 'L3MON4D3/LuaSnip', build = 'make install_jsregexp' },
   'rafamadriz/friendly-snippets',
 
   -- tagbar の lsp 対応版
@@ -107,14 +107,22 @@ require('lazy').setup({
   'Yggdroot/indentLine',
   -- カーソル下の単語にアンダーライン，色つけ
   'itchyny/vim-cursorword',
-  -- readable fold
-  'lambdalisue/readablefold.vim',
   -- 通知ポップアップ
   'rcarriga/nvim-notify',
   -- floating term
   { 'akinsho/toggleterm.nvim', version = '2.*' },
 
   -- テーマ (lazy が runtimepath に colors/ を追加するため cp は不要)
+  {
+    'scottmckendry/cyberdream.nvim',
+    priority = 1000,
+    config = function()
+      -- 透過はターミナル側 (desktop/terminator/config の background_darkness) で
+      -- 暗さを付けるので、nvim 側は素通しにする
+      require('cyberdream').setup({ transparent = true })
+      vim.cmd.colorscheme('cyberdream')
+    end,
+  },
   'morhetz/gruvbox',
   'EdenEast/nightfox.nvim',
   'joshdick/onedark.vim',
@@ -126,5 +134,6 @@ require('lazy').setup({
   -- 設定は lua/plugins/*.lua 側で行うため遅延読み込みはしない
   defaults = { lazy = false },
   install = { missing = true },
+  rocks = { enabled = false },
   change_detection = { notify = false },
 })

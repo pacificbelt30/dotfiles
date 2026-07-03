@@ -1,4 +1,5 @@
 -- fzf-lua (旧 fzf.vim / denite から移行)
+require('nvim-web-devicons').setup({})
 local fzf = require('fzf-lua')
 local map = vim.keymap.set
 

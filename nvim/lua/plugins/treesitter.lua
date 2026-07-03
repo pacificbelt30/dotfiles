@@ -16,4 +16,8 @@ require('hlargs').setup()
 
 -- rainbow括弧 (メンテ終了した nvim-ts-rainbow の後継)
 -- インストールするだけで自動的に有効化されるが、明示的に setup しておく。
-require('rainbow-delimiters.setup').setup({})
+require('rainbow-delimiters.setup').setup({
+  strategy = {
+    [''] = 'rainbow-delimiters.strategy.global',
+  },
+})
