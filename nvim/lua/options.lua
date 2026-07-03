@@ -2,6 +2,12 @@
 local opt = vim.opt
 local g = vim.g
 
+-- None of the configured plugins use Neovim's legacy remote-plugin hosts.
+g.loaded_node_provider = 0
+g.loaded_perl_provider = 0
+g.loaded_python3_provider = 0
+g.loaded_ruby_provider = 0
+
 -- 文字コード
 vim.scriptencoding = 'utf-8'
 opt.encoding = 'utf-8'
@@ -71,14 +77,9 @@ vim.api.nvim_create_autocmd({ 'BufNewFile', 'BufRead' }, {
 -- opt.clipboard = 'unnamed'
 opt.clipboard:append('unnamedplus')
 
--- 背景透過 transparent (現状すべて無効)
-vim.api.nvim_create_augroup('TransparentBG', { clear = true })
-
 -- colorscheme
 vim.cmd('syntax enable')
 opt.background = 'dark'
--- colorscheme tender / jellybeans / onedark / badwolf / molokai
-pcall(vim.cmd.colorscheme, 'gruvbox')
 opt.termguicolors = true
 -- コマンドラインの高さが0になる
 opt.cmdheight = 0
@@ -88,6 +89,14 @@ opt.winblend = 10
 -- foldmethod
 opt.foldmethod = 'indent'
 opt.foldnestmax = 1
+
+-- 折り畳み時の表示 ([FOLD] 行数: 先頭行) 全角記号だと桁がずれるので半角で統一
+function _G.custom_foldtext()
+  local line = vim.trim(vim.fn.getline(vim.v.foldstart))
+  local count = vim.v.foldend - vim.v.foldstart + 1
+  return string.format('[FOLD] %d lines: %s', count, line)
+end
+opt.foldtext = 'v:lua.custom_foldtext()'
 
 -- help 日本語化
 opt.helplang = 'ja'

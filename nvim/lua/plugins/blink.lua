@@ -73,7 +73,13 @@ require('blink.cmp').setup({
   },
 
   -- cmdline 補完は blink 組み込み (既定で `:`=cmdline/path, `/`,`?`=buffer)
-  cmdline = { enabled = true },
+  -- 既定では cmdwin 以外でメニューが自動表示されないため、`:` でも1文字目から出るようにする
+  cmdline = {
+    enabled = true,
+    completion = {
+      menu = { auto_show = true },
+    },
+  },
 
   fuzzy = { implementation = 'prefer_rust_with_warning' },
 })
