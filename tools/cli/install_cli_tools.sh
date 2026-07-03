@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Install general-purpose CLI tools and small binary-analysis utilities:
 # ripgrep, eza, fd, bat, hexyl, binwalk, binutils (objdump/readelf/nm/strings),
-# gdb, and checksec.
+# gdb, checksec, and zsh-syntax-highlighting.
 set -uo pipefail
 
-PACMAN_PKGS=(ripgrep eza fd bat hexyl binwalk binutils gdb)
-APT_PKGS=(ripgrep eza fd-find bat hexyl binwalk binutils gdb)
+PACMAN_PKGS=(ripgrep eza fd bat hexyl binwalk binutils gdb zsh-syntax-highlighting)
+APT_PKGS=(ripgrep eza fd-find bat hexyl binwalk binutils gdb zsh-syntax-highlighting)
 
 install_with_pacman() {
   echo "Installing via pacman: ${PACMAN_PKGS[*]}"
@@ -49,4 +49,4 @@ if [ ! -x "$CHECKSEC_PATH" ]; then
   chmod +x "$CHECKSEC_PATH"
 fi
 
-echo "Done. rg, eza, fd, bat, hexyl, binwalk, objdump/readelf/nm/strings (binutils), gdb, checksec should now be available."
+echo "Done. rg, eza, fd, bat, hexyl, binwalk, objdump/readelf/nm/strings (binutils), gdb, checksec, zsh-syntax-highlighting should now be available."

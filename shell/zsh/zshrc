@@ -23,6 +23,8 @@ autoload -Uz compinit
 compinit -C
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+command -v dircolors >/dev/null 2>&1 && eval "$(dircolors -b)"
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
 # ---- Key bindings ---------------------------------------------------------
 bindkey -e
@@ -48,8 +50,8 @@ export NVM_DIR="$HOME/.nvm"
 [[ -d /usr/local/go/bin ]] && export PATH="/usr/local/go/bin:${GOPATH:-$HOME/go}/bin:$PATH"
 
 # ---- Aliases ----------------------------------------------------------------
-alias ls='eza --icons'
-alias lt='eza --icons --tree -L 3'
+alias ls='eza --icons --group-directories-first'
+alias lt='eza --icons --tree -L 3 --group-directories-first'
 alias gadd='git add'
 alias gcommit='git commit -m'
 alias gpush='git push'
@@ -81,4 +83,15 @@ if command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"
 fi
 
-. "$HOME/.local/bin/env"
+[[ -f "$HOME/.local/bin/env" ]] && source "$HOME/.local/bin/env"
+
+# ---- Syntax highlighting ---------------------------------------------------
+# Colors commands green if they resolve (command/alias/function/builtin) and
+# red if they don't. Must be sourced last: it wraps ZLE widgets defined above.
+for f in \
+  /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  ; do
+  [[ -f "$f" ]] && { source "$f"; break }
+done
