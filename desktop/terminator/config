@@ -9,8 +9,8 @@
   split_vert = <Shift><Super>v
 [profiles]
   [[default]]
-    background_color = "#2e1806"
-    background_darkness = 0.1
+    background_color = "#16181a"
+    background_darkness = 0.3
     background_type = transparent
     cursor_color = "#D8DEE9"
     font = PlemolJP Console NF Medium 10
