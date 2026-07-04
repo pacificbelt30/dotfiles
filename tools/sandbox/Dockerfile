@@ -1,10 +1,20 @@
-# Disposable sandbox environment for the `sand` command (tools/sandbox/sand.sh).
+# Disposable sandbox environment for the `sand` command (tools/sandbox/sand.sh),
+# run via `codex-dock run --shell` (pacificbelt30/sandbox-codex).
 #
 # Mirrors the host shell setup (zsh + starship, uv-managed Python, nvm-managed
 # Node.js, the pwn(CTF) venv, pwndbg, common binary-analysis CLI tools)
 # without the desktop pieces (i3/picom/rofi/terminator), which don't apply
 # inside a container. Ghidra is a GUI app and is intentionally left out here;
 # install it on the host with tools/rev/install_ghidra.sh instead.
+#
+# shell/zsh/zshrc and starship.toml are NOT baked in here — sand.sh bind-mounts
+# them read-only at runtime (via `codex-dock run --mount`) so config edits
+# apply without an image rebuild. Only the directories they symlink into are
+# created here.
+#
+# No CMD: `codex-dock run --shell` overrides the container ENTRYPOINT with the
+# host's shell binary directly (see --shell-type); a CMD here would leak
+# through as an argument to that shell.
 #
 # Build context must be the repo root (tools/sandbox/sand.sh does this).
 
@@ -71,12 +81,14 @@ RUN curl -fsSL https://raw.githubusercontent.com/slimm609/checksec.sh/master/che
         -o /home/sandbox/.local/bin/checksec \
     && chmod +x /home/sandbox/.local/bin/checksec
 
-# dotfiles: zsh/starship config + the pwn(CTF) python venv (pwntools/ptrlib/...)
-COPY --chown=sandbox:sandbox shell/zsh/zshrc /home/sandbox/dotfiles/shell/zsh/zshrc
-COPY --chown=sandbox:sandbox starship.toml /home/sandbox/dotfiles/starship.toml
+# dotfiles: the pwn(CTF) python venv (pwntools/ptrlib/...); zsh/starship config
+# is bind-mounted at runtime instead (see sand.sh), so only its parent
+# directories are created here, as mount points for --mount to land on.
 COPY --chown=sandbox:sandbox lang/python/pwn /home/sandbox/dotfiles/lang/python/pwn
 COPY --chown=sandbox:sandbox tools/ai/install_ai_clis.sh /home/sandbox/dotfiles/tools/ai/install_ai_clis.sh
-RUN ln -s /home/sandbox/dotfiles/shell/zsh/zshrc /home/sandbox/.zshrc \
+RUN mkdir -p /home/sandbox/dotfiles/shell/zsh \
+    && touch /home/sandbox/dotfiles/shell/zsh/zshrc /home/sandbox/dotfiles/starship.toml \
+    && ln -s /home/sandbox/dotfiles/shell/zsh/zshrc /home/sandbox/.zshrc \
     && mkdir -p /home/sandbox/.config \
     && ln -s /home/sandbox/dotfiles/starship.toml /home/sandbox/.config/starship.toml \
     && /home/sandbox/dotfiles/lang/python/pwn/setup_pwn_env.sh
@@ -84,5 +96,4 @@ RUN ln -s /home/sandbox/dotfiles/shell/zsh/zshrc /home/sandbox/.zshrc \
 # AI coding CLIs (Claude Code, OpenAI Codex CLI)
 RUN . "$NVM_DIR/nvm.sh" && /home/sandbox/dotfiles/tools/ai/install_ai_clis.sh
 
-WORKDIR /work
-CMD ["zsh"]
+WORKDIR /workspace

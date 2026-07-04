@@ -24,7 +24,7 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
-│       ├── sand.sh                 # build + run をまとめたラッパー
+│       ├── sand.sh                 # build + `codex-dock run --shell` をまとめたラッパー
 │       ├── install_docker.sh       # Docker Engine 導入 (Ubuntu 24.04)
 │       └── install_codex_dock.sh   # codex-dock ビルド・導入 (Go自動導入付き)
 ├── tmux/tmux.conf
@@ -103,16 +103,23 @@ source lang/python/pwn/.venv/bin/activate
 
 ## sandbox（`sand` コマンド）
 
-カレントディレクトリを `/work` としてマウントしたDockerコンテナに入るための `sand` コマンドを用意している
-（`shell/zsh/zshrc` で定義、実体は `tools/sandbox/sand.sh` + `tools/sandbox/Dockerfile`）。
+カレントディレクトリを `/workspace` としてマウントしたDockerコンテナに入るための `sand` コマンドを用意している
+（`shell/zsh/zshrc` で定義、実体は `tools/sandbox/sand.sh`）。中身は後述の
+[codex-dock](https://github.com/pacificbelt30/sandbox-codex) の `codex-dock run --shell`
+の薄いラッパーで、`tools/sandbox/Dockerfile` をbuildしたイメージを渡している。事前に
+`tools/sandbox/install_codex_dock.sh` で codex-dock を導入し、Auth Proxy
+（`codex-dock proxy build && codex-dock proxy run`）を起動しておく必要がある。
 
 ```bash
 cd ~/ctf/some_challenge
-sand            # イメージをbuildし（初回のみ時間がかかる）、コンテナ内でzshに入る
-sand gdb ./chal # ワンショットでコマンドを実行することも可能
+sand    # イメージをbuildし（初回のみ時間がかかる）、コンテナ内で対話シェルに入る
 ```
 
-コンテナにはホストの `shell/zsh/zshrc` / `starship.toml` と pwn(CTF)用venv、pwndbg、
+シェルはホストの `$SHELL`（bash/zsh、それ以外はbashにフォールバック）をそのまま引き継ぐ。
+`shell/zsh/zshrc` / `starship.toml` はイメージにバンドルせず、`--mount ...:ro` でホストの
+ファイルをread-onlyでマウントするため、設定を変更してもイメージの再buildは不要。
+
+コンテナには pwn(CTF)用venv、pwndbg、
 ripgrep/eza/fd/bat/hexyl/binwalk/binutils/gdb/checksec を含む。GUIが必要なGhidraはコンテナには含めていない
 （ホスト側で `tools/rev/install_ghidra.sh` を使う）。
 リポジトリを `~/dotfiles` 以外に置いている場合は `DOTFILES_DIR` を上書きする。

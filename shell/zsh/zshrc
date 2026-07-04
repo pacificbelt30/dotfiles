@@ -68,8 +68,9 @@ chpwd() {
 }
 
 # ---- Sandbox ----------------------------------------------------------------
-# `sand`: build/enter a disposable Docker sandbox (see tools/sandbox/) with
-# $PWD mounted at /work. Override DOTFILES_DIR if this repo isn't at ~/dotfiles.
+# `sand`: enter a disposable Docker sandbox via `codex-dock run --shell` (see
+# tools/sandbox/) with $PWD mounted at /workspace. Override DOTFILES_DIR if
+# this repo isn't at ~/dotfiles.
 export DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
 sand() {
   "$DOTFILES_DIR/tools/sandbox/sand.sh" "$@"
