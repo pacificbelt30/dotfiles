@@ -24,7 +24,7 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
-│       ├── entrypoint.sh           # codex-dock 本体からvendorしたentrypoint (--exec/--agent用)
+│       ├── entrypoint.sh           # sand.shが`codex-dock build --print-entrypoint`で都度再生成 (.gitignore)
 │       ├── sand.sh                 # build + `codex-dock run` をまとめたラッパー
 │       ├── install_docker.sh       # Docker Engine 導入 (Ubuntu 24.04)
 │       └── install_codex_dock.sh   # codex-dock ビルド・導入 (Go自動導入付き)
@@ -114,18 +114,23 @@ source lang/python/pwn/.venv/bin/activate
 ```bash
 cd ~/ctf/some_challenge
 sand                                     # イメージをbuildし（初回のみ時間がかかる）、コンテナ内で対話シェルに入る
-sand file ./chall                        # 引数はコマンドとして非対話実行して終了 (codex-dock run --exec)
+sand file ./chall                        # 引数はコマンドとして非対話実行して終了 (codex-dock run -- <command...>)
 sand --agent claude --task "このバイナリの脆弱性を調べて" --approval-mode full-auto
                                           # "-" で始まる引数は codex-dock run にそのまま渡す
                                           # (--agent/--task/--approval-mode/--detach など)
 ```
 
 引数なし（対話シェル）はホストの `$SHELL`（bash/zsh、それ以外はbashにフォールバック）をそのまま引き継ぐ、
-`--shell`（entrypoint.shをバイパスする生シェル。実際のOPENAI/ANTHROPIC認証情報は不要）。引数が
-ハイフンで始まらない場合はコンテナ内で1回だけ実行するコマンド（`--exec`）として扱われ、ハイフンで
-始まる場合は `codex-dock run` のフラグとしてそのまま転送される（`--agent`/`--task`など）。後者2つは
-`tools/sandbox/entrypoint.sh`（codex-dockからvendor）経由で動く。いずれのモードでも Auth Proxy
-コンテナ自体は起動しておく必要がある（上記）。
+`--shell`（entrypoint.shをバイパスする生シェル。実際のOPENAI/ANTHROPIC認証情報は不要。`--shell`はこの
+自動判定の対象外なので明示的に`--shell-type`を渡している）。引数がハイフンで始まらない場合はコンテナ内で
+1回だけ実行するコマンドとして`codex-dock run -- <command...>`に渡され、ハイフンで始まる場合は
+`codex-dock run` のフラグとしてそのまま転送される（`--agent`/`--task`など）。後者2つはentrypoint.sh
+経由で動くため Auth Proxy コンテナが起動している必要があり（上記）、`--shell-type`未指定時はcodex-dock
+側がホストの`$SHELL`から自動判定する。
+
+`tools/sandbox/entrypoint.sh` はリポジトリにvendorされたファイルではなく、`sand.sh`がbuildのたびに
+`codex-dock build --print-entrypoint` で（インストール済みのcodex-dockから）再生成する
+（`.gitignore`済み）。手動コピーだとAuth Proxyのプロトコル変更に追従し損ねるリスクがあるため。
 
 `shell/zsh/zshrc` / `starship.toml` はイメージにバンドルせず、`--mount ...:ro` でホストの
 ファイルをread-onlyでマウントするため、設定を変更してもイメージの再buildは不要。
