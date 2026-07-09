@@ -24,7 +24,8 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
-│       ├── sand.sh                 # build + `codex-dock run --shell` をまとめたラッパー
+│       ├── entrypoint.sh           # sand.shが`codex-dock build --print-entrypoint`で都度再生成 (.gitignore)
+│       ├── sand.sh                 # build + `codex-dock run` をまとめたラッパー
 │       ├── install_docker.sh       # Docker Engine 導入 (Ubuntu 24.04)
 │       └── install_codex_dock.sh   # codex-dock ビルド・導入 (Go自動導入付き)
 ├── tmux/tmux.conf
@@ -105,24 +106,45 @@ source lang/python/pwn/.venv/bin/activate
 
 カレントディレクトリを `/workspace` としてマウントしたDockerコンテナに入るための `sand` コマンドを用意している
 （`shell/zsh/zshrc` で定義、実体は `tools/sandbox/sand.sh`）。中身は後述の
-[codex-dock](https://github.com/pacificbelt30/sandbox-codex) の `codex-dock run --shell`
+[codex-dock](https://github.com/pacificbelt30/sandbox-codex) の `codex-dock run`
 の薄いラッパーで、`tools/sandbox/Dockerfile` をbuildしたイメージを渡している。事前に
 `tools/sandbox/install_codex_dock.sh` で codex-dock を導入し、Auth Proxy
 （`codex-dock proxy build && codex-dock proxy run`）を起動しておく必要がある。
 
 ```bash
 cd ~/ctf/some_challenge
-sand    # イメージをbuildし（初回のみ時間がかかる）、コンテナ内で対話シェルに入る
+sand                                     # イメージをbuildし（初回のみ時間がかかる）、コンテナ内で対話シェルに入る
+sand file ./chall                        # 引数はコマンドとして非対話実行して終了 (codex-dock run -- <command...>)
+sand --agent claude --task "このバイナリの脆弱性を調べて" --approval-mode full-auto
+                                          # "-" で始まる引数は codex-dock run にそのまま渡す
+                                          # (--agent/--task/--approval-mode/--detach など)
 ```
 
-シェルはホストの `$SHELL`（bash/zsh、それ以外はbashにフォールバック）をそのまま引き継ぐ。
+引数なし（対話シェル）はホストの `$SHELL`（bash/zsh、それ以外はbashにフォールバック）をそのまま引き継ぐ、
+`--shell`（entrypoint.shをバイパスする生シェル。実際のOPENAI/ANTHROPIC認証情報は不要。`--shell`はこの
+自動判定の対象外なので明示的に`--shell-type`を渡している）。引数がハイフンで始まらない場合はコンテナ内で
+1回だけ実行するコマンドとして`codex-dock run -- <command...>`に渡され、ハイフンで始まる場合は
+`codex-dock run` のフラグとしてそのまま転送される（`--agent`/`--task`など）。後者2つはentrypoint.sh
+経由で動くため Auth Proxy コンテナが起動している必要があり（上記）、`--shell-type`未指定時はcodex-dock
+側がホストの`$SHELL`から自動判定する。
+
+`tools/sandbox/entrypoint.sh` はリポジトリにvendorされたファイルではなく、`sand.sh`がbuildのたびに
+`codex-dock build --print-entrypoint` で（インストール済みのcodex-dockから）再生成する
+（`.gitignore`済み）。手動コピーだとAuth Proxyのプロトコル変更に追従し損ねるリスクがあるため。
+
 `shell/zsh/zshrc` / `starship.toml` はイメージにバンドルせず、`--mount ...:ro` でホストの
 ファイルをread-onlyでマウントするため、設定を変更してもイメージの再buildは不要。
 
-コンテナには pwn(CTF)用venv、pwndbg、
+コンテナには pwn(CTF)用venv、pwndbg、Codex CLI / Claude Code、
 ripgrep/eza/fd/bat/hexyl/binwalk/binutils/gdb/checksec を含む。GUIが必要なGhidraはコンテナには含めていない
 （ホスト側で `tools/rev/install_ghidra.sh` を使う）。
 リポジトリを `~/dotfiles` 以外に置いている場合は `DOTFILES_DIR` を上書きする。
+
+codex-dock は用途別の Docker イメージを使い分ける「テンプレート」機能も持っている
+（`codex-dock build --template pwn` など、`~/.config/codex-dock/templates/` に自作テンプレートも置ける）。
+`sand` は常に `tools/sandbox/Dockerfile` 側のイメージを使うため、他のテンプレートを試したい場合は
+`codex-dock run --template <name>` を直接使う（詳細は
+[codex-dockのrunコマンド](https://github.com/pacificbelt30/sandbox-codex/blob/main/doc/commands/run.md)を参照）。
 
 ## Docker + codex-dock（AI サンドボックス）
 
