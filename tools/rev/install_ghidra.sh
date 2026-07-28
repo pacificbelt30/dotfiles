@@ -3,20 +3,24 @@
 # into ~/.local/share/ghidra and expose `ghidra` on PATH via ~/.local/bin.
 # Also bundles third-party FunctionID databases (FIDBs) -- Trellix ARC's
 # (https://github.com/advanced-threat-research/FIDBs) and threatrack's
-# (https://github.com/threatrack/ghidra-fidb-repo) -- into Ghidra's own
-# FunctionID data dir so they show up by default in the "Choose Active FidDb"
-# / "Attach existing FidDb" dialogs, alongside Ghidra's built-in ones. The two
-# sets don't overlap in filenames, so both can coexist there.
+# (https://github.com/threatrack/ghidra-fidb-repo) -- symlinked into Ghidra's
+# own FunctionID data dir so they show up by default in the "Choose Active
+# FidDb" / "Attach existing FidDb" dialogs, alongside Ghidra's built-in ones.
+# The two sets don't overlap in filenames, so both can coexist there.
+# Each is kept as a persistent git clone under $FIDB_CLONE_DIR so it can be
+# updated later with a plain `git pull` (either manually or by re-running
+# this script, which pulls instead of re-cloning if the clone already exists).
 # Requires a JDK (21+) to actually run Ghidra; this script does not install one.
 set -euo pipefail
 
 GHIDRA_INSTALL_DIR="${GHIDRA_INSTALL_DIR:-$HOME/.local/share/ghidra}"
 BIN_DIR="$HOME/.local/bin"
 FIDB_DEST_DIR="$GHIDRA_INSTALL_DIR/Ghidra/Features/FunctionID/data"
-# name|source archive tarball
+FIDB_CLONE_DIR="${FIDB_CLONE_DIR:-$HOME/.local/share/ghidra-fidb}"
+# name|source git repo
 FIDB_SOURCES=(
-  "trellix|https://github.com/advanced-threat-research/FIDBs/archive/refs/heads/master.tar.gz"
-  "threatrack|https://github.com/threatrack/ghidra-fidb-repo/archive/refs/heads/master.tar.gz"
+  "trellix|https://github.com/advanced-threat-research/FIDBs.git"
+  "threatrack|https://github.com/threatrack/ghidra-fidb-repo.git"
 )
 
 WORK_DIRS=()
@@ -53,24 +57,21 @@ fi
 mkdir -p "$BIN_DIR"
 ln -snf "$GHIDRA_INSTALL_DIR/ghidraRun" "$BIN_DIR/ghidra"
 
-mkdir -p "$FIDB_DEST_DIR"
+mkdir -p "$FIDB_DEST_DIR" "$FIDB_CLONE_DIR"
 for source in "${FIDB_SOURCES[@]}"; do
   name="${source%%|*}"
   url="${source#*|}"
-  marker="$FIDB_DEST_DIR/.fidb-source-$name"
+  clone_dir="$FIDB_CLONE_DIR/$name"
 
-  if [ -f "$marker" ]; then
-    echo "$name FIDBs are already installed in $FIDB_DEST_DIR"
-    continue
+  if [ -d "$clone_dir/.git" ]; then
+    echo "Updating $name FIDBs in $clone_dir..."
+    git -C "$clone_dir" pull --ff-only
+  else
+    echo "Cloning $name FunctionID databases (FIDBs) into $clone_dir..."
+    git clone --depth 1 "$url" "$clone_dir"
   fi
 
-  echo "Fetching $name FunctionID databases (FIDBs)..."
-  FIDB_WORK_DIR="$(mktemp -d)"
-  WORK_DIRS+=("$FIDB_WORK_DIR")
-  curl -fL "$url" -o "$FIDB_WORK_DIR/fidbs.tar.gz"
-  tar -xzf "$FIDB_WORK_DIR/fidbs.tar.gz" -C "$FIDB_WORK_DIR"
-  find "$FIDB_WORK_DIR" -name '*.fidb' -exec cp -f {} "$FIDB_DEST_DIR/" \;
-  touch "$marker"
+  find "$clone_dir" -name '*.fidb' -exec ln -sf {} "$FIDB_DEST_DIR/" \;
 done
 
 if ! command -v java >/dev/null 2>&1; then

@@ -100,9 +100,12 @@ source lang/python/pwn/.venv/bin/activate
 - `install_ghidra.sh` はGitHubの最新リリースを取得して展開し、`ghidra` コマンドとして使えるようにする。
   あわせて公開されているFunctionIDデータベース（[Trellix ARC FIDBs](https://github.com/advanced-threat-research/FIDBs)：
   openssl/zlib/boostなど、[threatrack/ghidra-fidb-repo](https://github.com/threatrack/ghidra-fidb-repo)：
-  glibc/Qt5/SDLなど）を取得し、Ghidra本体の`Ghidra/Features/FunctionID/data/`に同梱する。ファイル名が
+  glibc/Qt5/SDLなど）を `~/.local/share/ghidra-fidb/<trellix|threatrack>` にgit cloneし、
+  `.fidb` ファイルをGhidra本体の`Ghidra/Features/FunctionID/data/`へシンボリックリンクする。ファイル名が
   重複しないため両方をそのまま共存させている。Ghidra起動後は「Choose Active FidDb」/「Attach existing FidDb」
   ダイアログの初期ディレクトリに標準のFIDBと並んで表示され、追加設定なしでFunctionID解析に使える。
+  最新版への更新は `git -C ~/.local/share/ghidra-fidb/<trellix|threatrack> pull` を直接実行するか、
+  `install_ghidra.sh` を再実行すればよい（Ghidra自体が既に導入済みでもFIDBのpullだけ行われる）。
 - `install_pwndbg.sh` は `~/.gdbinit` にpwndbgを登録し、gdb起動時に自動で読み込まれるようにする。
 
 これらは `install.sh` からは呼ばれない（重い・sudoが必要なため）。必要なときに個別に実行する。
