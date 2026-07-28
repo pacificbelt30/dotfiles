@@ -21,6 +21,7 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   ├── cli/install_cli_tools.sh    # ripgrep, eza, fd, bat, hexyl, binwalk, binutils, gdb, checksec
 │   ├── rev/
 │   │   ├── install_ghidra.sh       # Ghidra (逆コンパイラ)
+│   │   ├── install_ghidrathon.sh   # Ghidrathon (GhidraにPython3スクリプティングを追加)
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
@@ -91,6 +92,7 @@ source lang/python/pwn/.venv/bin/activate
 ```bash
 ./tools/cli/install_cli_tools.sh   # ripgrep, eza, fd, bat, hexyl, binwalk, binutils, gdb, checksec
 ./tools/rev/install_ghidra.sh      # Ghidra本体 (~/.local/share/ghidra, JDK 21+が必要)
+./tools/rev/install_ghidrathon.sh  # Ghidrathon (Python3スクリプティング, install_ghidra.sh必須)
 ./tools/rev/install_pwndbg.sh      # pwndbg (gdb起動時に自動ロードされる)
 ```
 
@@ -106,6 +108,12 @@ source lang/python/pwn/.venv/bin/activate
   ダイアログの初期ディレクトリに標準のFIDBと並んで表示され、追加設定なしでFunctionID解析に使える。
   最新版への更新は `git -C ~/.local/share/ghidra-fidb/<trellix|threatrack> pull` を直接実行するか、
   `install_ghidra.sh` を再実行すればよい（Ghidra自体が既に導入済みでもFIDBのpullだけ行われる）。
+- `install_ghidrathon.sh` は[Ghidrathon](https://github.com/mandiant/Ghidrathon)（FLARE teamによるGhidraへの
+  Python3スクリプティング追加拡張、Jythonの代替）を導入する。依存の`jep`はJDKに対してネイティブビルドされるため、
+  `lang/python/pwn`のCTF用venvとは分離した専用venv（`~/.local/share/ghidrathon/venv`、uv管理）を作り、そこに
+  Ghidrathonを紐付ける。これによりGhidraスクリプトから`lang/python/pwn`とは独立にPython3の任意パッケージを
+  使えるようになる。導入後はGhidra側で「File > Install Extensions...」からGhidrathonが有効になっているか確認し、
+  再起動するとScript Managerに「Python 3」スクリプトタイプが現れる。
 - `install_pwndbg.sh` は `~/.gdbinit` にpwndbgを登録し、gdb起動時に自動で読み込まれるようにする。
 
 これらは `install.sh` からは呼ばれない（重い・sudoが必要なため）。必要なときに個別に実行する。
