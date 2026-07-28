@@ -22,6 +22,7 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   ├── rev/
 │   │   ├── install_ghidra.sh       # Ghidra (逆コンパイラ)
 │   │   ├── install_ghidrathon.sh   # Ghidrathon (GhidraにPython3スクリプティングを追加)
+│   │   ├── install_findcrypt.sh    # GhidraFindcrypt (暗号定数の自動検出)
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
@@ -93,6 +94,7 @@ source lang/python/pwn/.venv/bin/activate
 ./tools/cli/install_cli_tools.sh   # ripgrep, eza, fd, bat, hexyl, binwalk, binutils, gdb, checksec
 ./tools/rev/install_ghidra.sh      # Ghidra本体 (~/.local/share/ghidra, JDK 21+が必要)
 ./tools/rev/install_ghidrathon.sh  # Ghidrathon (Python3スクリプティング, install_ghidra.sh必須)
+./tools/rev/install_findcrypt.sh   # GhidraFindcrypt (暗号定数の自動検出, install_ghidra.sh必須)
 ./tools/rev/install_pwndbg.sh      # pwndbg (gdb起動時に自動ロードされる)
 ```
 
@@ -114,6 +116,12 @@ source lang/python/pwn/.venv/bin/activate
   Ghidrathonを紐付ける。これによりGhidraスクリプトから`lang/python/pwn`とは独立にPython3の任意パッケージを
   使えるようになる。導入後はGhidra側で「File > Install Extensions...」からGhidrathonが有効になっているか確認し、
   再起動するとScript Managerに「Python 3」スクリプトタイプが現れる。
+- `install_findcrypt.sh` は[GhidraFindcrypt](https://github.com/antoniovazquezblanco/GhidraFindcrypt)
+  （IDA Pro定番のFindCryptのGhidra移植、AES/DES/RC4/SHA/CRCなどの暗号定数を自動検出）を導入する。
+  リリースはGhidraのバージョンごとにビルドされているため、`Ghidra/application.properties`から導入済みの
+  Ghidraバージョンを読み取り、一致するビルドをGitHubから取得して`Ghidra/Extensions/`に展開する。導入後は
+  Ghidrathonと同様「File > Install Extensions...」で有効化を確認して再起動すると、Auto Analysisに
+  「Find Crypt」が追加され、解析時に自動で暗号定数へラベル・コメントが付く。
 - `install_pwndbg.sh` は `~/.gdbinit` にpwndbgを登録し、gdb起動時に自動で読み込まれるようにする。
 
 これらは `install.sh` からは呼ばれない（重い・sudoが必要なため）。必要なときに個別に実行する。
