@@ -23,6 +23,7 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   │   ├── install_ghidra.sh       # Ghidra (逆コンパイラ)
 │   │   ├── install_ghidrathon.sh   # Ghidrathon (GhidraにPython3スクリプティングを追加)
 │   │   ├── install_findcrypt.sh    # GhidraFindcrypt (暗号定数の自動検出)
+│   │   ├── install_pwndra.sh       # pwndra (pwn/CTF向けGhidraスクリプト集)
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
@@ -95,6 +96,7 @@ source lang/python/pwn/.venv/bin/activate
 ./tools/rev/install_ghidra.sh      # Ghidra本体 (~/.local/share/ghidra, JDK 21+が必要)
 ./tools/rev/install_ghidrathon.sh  # Ghidrathon (Python3スクリプティング, install_ghidra.sh必須)
 ./tools/rev/install_findcrypt.sh   # GhidraFindcrypt (暗号定数の自動検出, install_ghidra.sh必須)
+./tools/rev/install_pwndra.sh      # pwndra (pwn/CTF向けGhidraスクリプト集)
 ./tools/rev/install_pwndbg.sh      # pwndbg (gdb起動時に自動ロードされる)
 ```
 
@@ -122,6 +124,12 @@ source lang/python/pwn/.venv/bin/activate
   Ghidraバージョンを読み取り、一致するビルドをGitHubから取得して`Ghidra/Extensions/`に展開する。導入後は
   Ghidrathonと同様「File > Install Extensions...」で有効化を確認して再起動すると、Auto Analysisに
   「Find Crypt」が追加され、解析時に自動で暗号定数へラベル・コメントが付く。
+- `install_pwndra.sh` は[pwndra](https://github.com/0xb0bb/pwndra)（pwn/CTF向けGhidraスクリプト集。既知定数の
+  可読化、syscall注釈、文字表示変換、ロード時にmain()へ自動ジャンプ、など。x86/amd64/arm/aarch64/mips/powerpc/
+  sparc/sh/hppa/m68kの13アーキテクチャに対応）を`~/.local/share/pwndra`にgit cloneする。拡張機能ではなく素の
+  Jythonスクリプト（Ghidra標準の「Python」スクリプトタイプ）なので、Ghidra側の追加設定は「Window > Script
+  Manager」でScript Directoriesに`~/.local/share/pwndra/scripts`を追加するだけでよい。FIDBと同様、後から
+  `git -C ~/.local/share/pwndra pull`（またはこのスクリプトの再実行）で最新化できる。
 - `install_pwndbg.sh` は `~/.gdbinit` にpwndbgを登録し、gdb起動時に自動で読み込まれるようにする。
 
 これらは `install.sh` からは呼ばれない（重い・sudoが必要なため）。必要なときに個別に実行する。
