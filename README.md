@@ -98,6 +98,10 @@ source lang/python/pwn/.venv/bin/activate
   `fd`/`bat` が `fdfind`/`batcat` という名前になる問題は `~/.local/bin` にシンボリックリンクして解消する。
   `checksec` はディストリ間で差異が出ないよう単体スクリプトとして導入する。
 - `install_ghidra.sh` はGitHubの最新リリースを取得して展開し、`ghidra` コマンドとして使えるようにする。
+  あわせてTrellix ARCが公開しているFunctionIDデータベース（[FIDBs](https://github.com/advanced-threat-research/FIDBs)、
+  openssl/zlib/boostなど主要ライブラリの`.fidb`）を取得し、Ghidra本体の`Ghidra/Features/FunctionID/data/`に
+  同梱する。Ghidra起動後は「Choose Active FidDb」/「Attach existing FidDb」ダイアログの初期ディレクトリに
+  標準のFIDBと並んで表示され、追加設定なしでFunctionID解析に使える。
 - `install_pwndbg.sh` は `~/.gdbinit` にpwndbgを登録し、gdb起動時に自動で読み込まれるようにする。
 
 これらは `install.sh` からは呼ばれない（重い・sudoが必要なため）。必要なときに個別に実行する。

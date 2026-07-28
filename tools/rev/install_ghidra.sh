@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
 # Install the latest Ghidra release (https://github.com/NationalSecurityAgency/ghidra)
 # into ~/.local/share/ghidra and expose `ghidra` on PATH via ~/.local/bin.
+# Also bundles third-party FunctionID databases (FIDBs) -- currently Trellix
+# ARC's (https://github.com/advanced-threat-research/FIDBs) -- into Ghidra's
+# own FunctionID data dir so they show up by default in the "Choose Active
+# FidDb" / "Attach existing FidDb" dialogs, alongside Ghidra's built-in ones.
 # Requires a JDK (21+) to actually run Ghidra; this script does not install one.
 set -euo pipefail
 
 GHIDRA_INSTALL_DIR="${GHIDRA_INSTALL_DIR:-$HOME/.local/share/ghidra}"
 BIN_DIR="$HOME/.local/bin"
+FIDB_DEST_DIR="$GHIDRA_INSTALL_DIR/Ghidra/Features/FunctionID/data"
+FIDB_ARCHIVE_URL="https://github.com/advanced-threat-research/FIDBs/archive/refs/heads/master.tar.gz"
+
+WORK_DIRS=()
+cleanup() { rm -rf "${WORK_DIRS[@]}"; }
+trap cleanup EXIT
 
 if [ -x "$GHIDRA_INSTALL_DIR/ghidraRun" ]; then
   echo "Ghidra is already installed in $GHIDRA_INSTALL_DIR"
@@ -20,7 +30,7 @@ else
   fi
 
   WORK_DIR="$(mktemp -d)"
-  trap 'rm -rf "$WORK_DIR"' EXIT
+  WORK_DIRS+=("$WORK_DIR")
 
   echo "Downloading $ASSET_URL"
   curl -fL "$ASSET_URL" -o "$WORK_DIR/ghidra.zip"
@@ -36,6 +46,18 @@ fi
 
 mkdir -p "$BIN_DIR"
 ln -snf "$GHIDRA_INSTALL_DIR/ghidraRun" "$BIN_DIR/ghidra"
+
+if find "$FIDB_DEST_DIR" -maxdepth 1 -iname "Trellix*.fidb" -print -quit 2>/dev/null | grep -q .; then
+  echo "Trellix ARC FIDBs are already installed in $FIDB_DEST_DIR"
+else
+  echo "Fetching Trellix ARC FunctionID databases (FIDBs)..."
+  FIDB_WORK_DIR="$(mktemp -d)"
+  WORK_DIRS+=("$FIDB_WORK_DIR")
+  curl -fL "$FIDB_ARCHIVE_URL" -o "$FIDB_WORK_DIR/fidbs.tar.gz"
+  tar -xzf "$FIDB_WORK_DIR/fidbs.tar.gz" -C "$FIDB_WORK_DIR"
+  mkdir -p "$FIDB_DEST_DIR"
+  find "$FIDB_WORK_DIR" -name '*.fidb' -exec cp -f {} "$FIDB_DEST_DIR/" \;
+fi
 
 if ! command -v java >/dev/null 2>&1; then
   echo "warning: no 'java' on PATH. Ghidra needs a JDK 21+ to run (e.g. 'sudo pacman -S jdk-openjdk' / 'sudo apt-get install openjdk-21-jdk')." >&2
