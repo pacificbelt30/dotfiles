@@ -20,7 +20,8 @@ setopt APPEND_HISTORY
 
 # ---- Completion ---------------------------------------------------------
 autoload -Uz compinit
-compinit -C
+# Let compinit validate .zcompdump so newly installed completions are picked up.
+compinit
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 command -v dircolors >/dev/null 2>&1 && eval "$(dircolors -b)"
@@ -31,11 +32,19 @@ bindkey -e
 
 # ---- fzf ------------------------------------------------------------------
 if command -v fzf >/dev/null 2>&1; then
-  if ! eval "$(fzf --zsh 2>/dev/null)"; then
-    for f in /usr/share/fzf/key-bindings.zsh /usr/share/fzf/completion.zsh; do
+  if fzf_init="$(fzf --zsh 2>/dev/null)"; then
+    eval "$fzf_init"
+  else
+    for f in \
+      /usr/share/fzf/key-bindings.zsh \
+      /usr/share/fzf/completion.zsh \
+      /usr/share/doc/fzf/examples/key-bindings.zsh \
+      /usr/share/doc/fzf/examples/completion.zsh \
+      ; do
       [[ -f "$f" ]] && source "$f"
     done
   fi
+  unset fzf_init
 fi
 
 # ---- Language version managers ---------------------------------------------
@@ -85,6 +94,18 @@ if command -v starship >/dev/null 2>&1; then
 fi
 
 [[ -f "$HOME/.local/bin/env" ]] && source "$HOME/.local/bin/env"
+
+# ---- Autosuggestions -------------------------------------------------------
+# Must be loaded after widgets such as fzf have been defined, and before
+# syntax highlighting (which must remain last).
+for f in \
+  "$HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh" \
+  /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  ; do
+  [[ -f "$f" ]] && { source "$f"; break }
+done
 
 # ---- Syntax highlighting ---------------------------------------------------
 # Colors commands green if they resolve (command/alias/function/builtin) and
