@@ -21,6 +21,10 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   ├── cli/install_cli_tools.sh    # ripgrep, eza, fd, bat, hexyl, binwalk, binutils, gdb, checksec
 │   ├── rev/
 │   │   ├── install_ghidra.sh       # Ghidra (逆コンパイラ)
+│   │   ├── install_ghidrathon.sh   # Ghidrathon (GhidraにPython3スクリプティングを追加)
+│   │   ├── install_findcrypt.sh    # GhidraFindcrypt (暗号定数の自動検出)
+│   │   ├── install_pwndra.sh       # pwndra (pwn/CTF向けGhidraスクリプト集)
+│   │   ├── install_ghidra_mcp.sh   # ghidra-mcp (Ghidra操作をLLMに公開するMCPサーバ)
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
@@ -91,6 +95,10 @@ source lang/python/pwn/.venv/bin/activate
 ```bash
 ./tools/cli/install_cli_tools.sh   # ripgrep, eza, fd, bat, hexyl, binwalk, binutils, gdb, checksec
 ./tools/rev/install_ghidra.sh      # Ghidra本体 (~/.local/share/ghidra, JDK 21+が必要)
+./tools/rev/install_ghidrathon.sh  # Ghidrathon (Python3スクリプティング, install_ghidra.sh必須)
+./tools/rev/install_findcrypt.sh   # GhidraFindcrypt (暗号定数の自動検出, install_ghidra.sh必須)
+./tools/rev/install_pwndra.sh      # pwndra (pwn/CTF向けGhidraスクリプト集)
+./tools/rev/install_ghidra_mcp.sh  # ghidra-mcp (MCPサーバ, install_ghidra.sh必須, Maven必須)
 ./tools/rev/install_pwndbg.sh      # pwndbg (gdb起動時に自動ロードされる)
 ```
 
@@ -98,6 +106,42 @@ source lang/python/pwn/.venv/bin/activate
   `fd`/`bat` が `fdfind`/`batcat` という名前になる問題は `~/.local/bin` にシンボリックリンクして解消する。
   `checksec` はディストリ間で差異が出ないよう単体スクリプトとして導入する。
 - `install_ghidra.sh` はGitHubの最新リリースを取得して展開し、`ghidra` コマンドとして使えるようにする。
+  あわせて公開されているFunctionIDデータベース（[Trellix ARC FIDBs](https://github.com/advanced-threat-research/FIDBs)：
+  openssl/zlib/boostなど、[threatrack/ghidra-fidb-repo](https://github.com/threatrack/ghidra-fidb-repo)：
+  glibc/Qt5/SDLなど）を `~/.local/share/ghidra-fidb/<trellix|threatrack>` にgit cloneし、
+  `.fidb` ファイルをGhidra本体の`Ghidra/Features/FunctionID/data/`へシンボリックリンクする。ファイル名が
+  重複しないため両方をそのまま共存させている。Ghidra起動後は「Choose Active FidDb」/「Attach existing FidDb」
+  ダイアログの初期ディレクトリに標準のFIDBと並んで表示され、追加設定なしでFunctionID解析に使える。
+  最新版への更新は `git -C ~/.local/share/ghidra-fidb/<trellix|threatrack> pull` を直接実行するか、
+  `install_ghidra.sh` を再実行すればよい（Ghidra自体が既に導入済みでもFIDBのpullだけ行われる）。
+- `install_ghidrathon.sh` は[Ghidrathon](https://github.com/mandiant/Ghidrathon)（FLARE teamによるGhidraへの
+  Python3スクリプティング追加拡張、Jythonの代替）を導入する。依存の`jep`はJDKに対してネイティブビルドされるため、
+  `lang/python/pwn`のCTF用venvとは分離した専用venv（`~/.local/share/ghidrathon/venv`、uv管理）を作り、そこに
+  Ghidrathonを紐付ける。これによりGhidraスクリプトから`lang/python/pwn`とは独立にPython3の任意パッケージを
+  使えるようになる。導入後はGhidra側で「File > Install Extensions...」からGhidrathonが有効になっているか確認し、
+  再起動するとScript Managerに「Python 3」スクリプトタイプが現れる。
+- `install_findcrypt.sh` は[GhidraFindcrypt](https://github.com/antoniovazquezblanco/GhidraFindcrypt)
+  （IDA Pro定番のFindCryptのGhidra移植、AES/DES/RC4/SHA/CRCなどの暗号定数を自動検出）を導入する。
+  リリースはGhidraのバージョンごとにビルドされているため、`Ghidra/application.properties`から導入済みの
+  Ghidraバージョンを読み取り、一致するビルドをGitHubから取得して`Ghidra/Extensions/`に展開する。導入後は
+  Ghidrathonと同様「File > Install Extensions...」で有効化を確認して再起動すると、Auto Analysisに
+  「Find Crypt」が追加され、解析時に自動で暗号定数へラベル・コメントが付く。
+- `install_pwndra.sh` は[pwndra](https://github.com/0xb0bb/pwndra)（pwn/CTF向けGhidraスクリプト集。既知定数の
+  可読化、syscall注釈、文字表示変換、ロード時にmain()へ自動ジャンプ、など。x86/amd64/arm/aarch64/mips/powerpc/
+  sparc/sh/hppa/m68kの13アーキテクチャに対応）を`~/.local/share/pwndra`にgit cloneする。拡張機能ではなく素の
+  Jythonスクリプト（Ghidra標準の「Python」スクリプトタイプ）なので、Ghidra側の追加設定は「Window > Script
+  Manager」でScript Directoriesに`~/.local/share/pwndra/scripts`を追加するだけでよい。FIDBと同様、後から
+  `git -C ~/.local/share/pwndra pull`（またはこのスクリプトの再実行）で最新化できる。
+- `install_ghidra_mcp.sh` は[bethington/ghidra-mcp](https://github.com/bethington/ghidra-mcp)を導入する。
+  乱立するGhidra向けMCPサーバの中で機能面（struct/enum作成、バイトパッチ、opt-inスクリプト実行、P-codeエミュ
+  レーション、ライブデバッガ連携、Ghidra Server/複数人共同編集、バイナリ間ドキュメント転写など）が最も広かった
+  ため選定した。Java製Ghidraプラグイン（Maven、リポジトリ同梱の`tools.setup`でbuild/deploy）とPython製MCP
+  ブリッジ（uv管理）の2段構成で、`~/.local/share/ghidra-mcp`にgit cloneして両方を用意する。Maven未導入の場合は
+  他の依存（java/uv）と同様にエラーで案内するだけで自動インストールはしない。導入後に必要な手動手順：
+  1. Ghidra側で「File > Configure > Configure All Plugins」からGhidraMCPを有効化して再起動、
+  2. CodeBrowserで対象バイナリを開いた状態で「Tools > GhidraMCP > Start MCP Server」（既定で`localhost:8089`）、
+  3. Claude Codeなど任意のMCPクライアントへブリッジを登録
+     （例: `claude mcp add ghidra -- uv run --directory ~/.local/share/ghidra-mcp bridge-mcp-ghidra`）。
 - `install_pwndbg.sh` は `~/.gdbinit` にpwndbgを登録し、gdb起動時に自動で読み込まれるようにする。
 
 これらは `install.sh` からは呼ばれない（重い・sudoが必要なため）。必要なときに個別に実行する。
