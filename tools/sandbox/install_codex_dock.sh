@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install codex-dock (pacificbelt30/sandbox-codex): AI sandbox container manager.
 # Installs Go (if needed), clones the repo, builds, and installs the binary
-# and default config.  Requires Docker to be installed first.
+# under ~/.local/bin together with the default config. Requires Docker first.
 set -euo pipefail
 
 REQUIRED_GO_MAJOR=1
@@ -77,8 +77,7 @@ fi
 
 echo "==> Building and installing codex-dock ..."
 cd "$CLONE_DIR"
-make build
-sudo env "PATH=$PATH" make install
+make PREFIX="$HOME/.local" install
 
 echo "==> Installing default config ..."
 make install-config

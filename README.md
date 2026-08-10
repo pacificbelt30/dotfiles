@@ -165,11 +165,11 @@ sand --agent claude --task "このバイナリの脆弱性を調べて" --approv
                                           # (--agent/--task/--approval-mode/--detach など)
 ```
 
-引数なし（対話シェル）はホストの `$SHELL`（bash/zsh、それ以外はbashにフォールバック）をそのまま引き継ぐ、
-`--shell`（entrypoint.shをバイパスする生シェル。実際のOPENAI/ANTHROPIC認証情報は不要。`--shell`はこの
-自動判定の対象外なので明示的に`--shell-type`を渡している）。引数がハイフンで始まらない場合はコンテナ内で
+引数なしの場合はAuth Proxyで認証設定した対話シェルを開き、ホストの `$SHELL`
+（bash/zsh、それ以外はbashにフォールバック）を`--shell-type`で明示的に引き継ぐ。
+引数がハイフンで始まらない場合はコンテナ内で
 1回だけ実行するコマンドとして`codex-dock run -- <command...>`に渡され、ハイフンで始まる場合は
-`codex-dock run` のフラグとしてそのまま転送される（`--agent`/`--task`など）。後者2つはentrypoint.sh
+`codex-dock run` のフラグとしてそのまま転送される（`--agent`/`--task`など）。いずれもentrypoint.sh
 経由で動くため Auth Proxy コンテナが起動している必要があり（上記）、`--shell-type`未指定時はcodex-dock
 側がホストの`$SHELL`から自動判定する。
 

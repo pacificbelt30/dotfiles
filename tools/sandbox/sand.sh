@@ -44,28 +44,31 @@ chmod +x "$DOTFILES_DIR/tools/sandbox/entrypoint.sh"
 HOST_UID="$(id -u)"
 IMAGE_NAME="dotfiles-sandbox-${HOST_UID}"
 
-docker build -q -t "$IMAGE_NAME" \
+docker build -t "$IMAGE_NAME" \
   --build-arg "UID=${HOST_UID}" \
-  -f "$DOTFILES_DIR/tools/sandbox/Dockerfile" "$DOTFILES_DIR" >/dev/null
+  -f "$DOTFILES_DIR/tools/sandbox/Dockerfile" "$DOTFILES_DIR"
 
 common_args=(
   --image "$IMAGE_NAME"
   --project "$(pwd)"
+  # This custom image already defines the sandbox user with the host UID.
+  # Keep the image-default user so HOME remains /home/sandbox and zsh reads
+  # the bind-mounted /home/sandbox/.zshrc. codex-dock's "current" mode sets
+  # HOME=/var/tmp/codex-home, which bypasses that configuration.
+  --user ""
   --mount "$DOTFILES_DIR/shell/zsh/zshrc:/home/sandbox/dotfiles/shell/zsh/zshrc:ro"
   --mount "$DOTFILES_DIR/starship.toml:/home/sandbox/dotfiles/starship.toml:ro"
 )
 
 if [ "$#" -eq 0 ]; then
-  # No command: drop into an interactive debug shell that bypasses
-  # entrypoint.sh, so no real OPENAI/ANTHROPIC credentials are required (the
-  # Auth Proxy container must still be running; see the README). --shell
-  # doesn't auto-detect $SHELL (it can't fall back if the image lacks the
-  # binary), so preserve the host's login shell explicitly here.
+  # No command: start an auth-configured interactive shell through entrypoint.sh.
+  # Preserve the host's login shell explicitly so the custom image opens zsh
+  # for zsh users while still obtaining credentials from the Auth Proxy.
   case "$(basename "${SHELL:-bash}")" in
     zsh) shell_type=zsh ;;
     *)   shell_type=bash ;;
   esac
-  exec codex-dock run "${common_args[@]}" --shell --shell-type "$shell_type"
+  exec codex-dock run "${common_args[@]}" --shell-type "$shell_type"
 elif [[ "${1:-}" == -* ]]; then
   # Looks like flags: forward verbatim to `codex-dock run` (e.g. `sand --agent
   # claude --task "…" --approval-mode full-auto`, `sand --exec "…"`). This runs
