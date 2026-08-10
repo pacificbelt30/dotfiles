@@ -114,6 +114,7 @@ source lang/python/pwn/.venv/bin/activate
   ダイアログの初期ディレクトリに標準のFIDBと並んで表示され、追加設定なしでFunctionID解析に使える。
   最新版への更新は `git -C ~/.local/share/ghidra-fidb/<trellix|threatrack> pull` を直接実行するか、
   `install_ghidra.sh` を再実行すればよい（Ghidra自体が既に導入済みでもFIDBのpullだけ行われる）。
+  初期設定として起動時のTipsを非表示にし、Flat Darkテーマを適用する。
 - `install_ghidrathon.sh` は[Ghidrathon](https://github.com/mandiant/Ghidrathon)（FLARE teamによるGhidraへの
   Python3スクリプティング追加拡張、Jythonの代替）を導入する。依存の`jep`はJDKに対してネイティブビルドされるため、
   `lang/python/pwn`のCTF用venvとは分離した専用venv（`~/.local/share/ghidrathon/venv`、uv管理）を作り、そこに
