@@ -24,6 +24,7 @@ Linux環境の設定ファイル置き場。`install.sh` を実行するとす�
 │   │   ├── install_ghidrathon.sh   # Ghidrathon (GhidraにPython3スクリプティングを追加)
 │   │   ├── install_findcrypt.sh    # GhidraFindcrypt (暗号定数の自動検出)
 │   │   ├── install_pwndra.sh       # pwndra (pwn/CTF向けGhidraスクリプト集)
+│   │   ├── install_ghidra_mcp.sh   # ghidra-mcp (Ghidra操作をLLMに公開するMCPサーバ)
 │   │   └── install_pwndbg.sh       # pwndbg (gdbプラグイン)
 │   └── sandbox/
 │       ├── Dockerfile              # `sand` で使うサンドボックスイメージ
@@ -97,6 +98,7 @@ source lang/python/pwn/.venv/bin/activate
 ./tools/rev/install_ghidrathon.sh  # Ghidrathon (Python3スクリプティング, install_ghidra.sh必須)
 ./tools/rev/install_findcrypt.sh   # GhidraFindcrypt (暗号定数の自動検出, install_ghidra.sh必須)
 ./tools/rev/install_pwndra.sh      # pwndra (pwn/CTF向けGhidraスクリプト集)
+./tools/rev/install_ghidra_mcp.sh  # ghidra-mcp (MCPサーバ, install_ghidra.sh必須, Maven必須)
 ./tools/rev/install_pwndbg.sh      # pwndbg (gdb起動時に自動ロードされる)
 ```
 
@@ -130,6 +132,16 @@ source lang/python/pwn/.venv/bin/activate
   Jythonスクリプト（Ghidra標準の「Python」スクリプトタイプ）なので、Ghidra側の追加設定は「Window > Script
   Manager」でScript Directoriesに`~/.local/share/pwndra/scripts`を追加するだけでよい。FIDBと同様、後から
   `git -C ~/.local/share/pwndra pull`（またはこのスクリプトの再実行）で最新化できる。
+- `install_ghidra_mcp.sh` は[bethington/ghidra-mcp](https://github.com/bethington/ghidra-mcp)を導入する。
+  乱立するGhidra向けMCPサーバの中で機能面（struct/enum作成、バイトパッチ、opt-inスクリプト実行、P-codeエミュ
+  レーション、ライブデバッガ連携、Ghidra Server/複数人共同編集、バイナリ間ドキュメント転写など）が最も広かった
+  ため選定した。Java製Ghidraプラグイン（Maven、リポジトリ同梱の`tools.setup`でbuild/deploy）とPython製MCP
+  ブリッジ（uv管理）の2段構成で、`~/.local/share/ghidra-mcp`にgit cloneして両方を用意する。Maven未導入の場合は
+  他の依存（java/uv）と同様にエラーで案内するだけで自動インストールはしない。導入後に必要な手動手順：
+  1. Ghidra側で「File > Configure > Configure All Plugins」からGhidraMCPを有効化して再起動、
+  2. CodeBrowserで対象バイナリを開いた状態で「Tools > GhidraMCP > Start MCP Server」（既定で`localhost:8089`）、
+  3. Claude Codeなど任意のMCPクライアントへブリッジを登録
+     （例: `claude mcp add ghidra -- uv run --directory ~/.local/share/ghidra-mcp bridge-mcp-ghidra`）。
 - `install_pwndbg.sh` は `~/.gdbinit` にpwndbgを登録し、gdb起動時に自動で読み込まれるようにする。
 
 これらは `install.sh` からは呼ばれない（重い・sudoが必要なため）。必要なときに個別に実行する。
