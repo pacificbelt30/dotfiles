@@ -5,6 +5,13 @@ local map = vim.keymap.set
 
 fzf.setup({
   'default',
+  git = {
+    files = {
+      -- Git quotes non-ASCII paths by default.  fzf-lua would then try to open
+      -- the quoted display text (e.g. "\\346...") as a new file.
+      cmd = 'git -c core.quotepath=false ls-files --exclude-standard',
+    },
+  },
   winopts = {
     preview = {
       layout = 'flex',

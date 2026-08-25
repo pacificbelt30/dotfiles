@@ -11,6 +11,10 @@ vim.g.mapleader = ' '
 -- 基本設定
 require('options')
 
+-- indentLine は読み込み時に conceal を設定するため、除外対象などの
+-- グローバル設定をプラグイン本体より先に定義する。
+require('plugins.indentline')
+
 -- プラグイン (lazy.nvim)
 local has_network = true
 if has_network then
@@ -32,7 +36,6 @@ require('plugins.easymotion')
 require('plugins.treesitter')
 require('plugins.fzf')
 require('plugins.autopairs')
-require('plugins.indentline')
 require('plugins.toggleterm')
 require('plugins.luasnip')
 require('plugins.blink')
